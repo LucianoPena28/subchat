@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { PanelLeft } from "lucide-react";
 import {
   subchatClient,
+  type AddUserInput,
   type AuditRecord,
   type Channel,
   type ChatMessage,
@@ -12,6 +13,7 @@ import {
   type MediaBlob,
   type MessageAttachment,
   type Session,
+  type SettingsSection,
   type SharedNote,
   type ViewId,
   type WorkspaceSettings,
@@ -23,7 +25,7 @@ import { HomeView } from "./HomeView";
 import { ConversationView, ThreadDrawer } from "./ConversationView";
 import { NotesView } from "./NotesView";
 import { FilesView } from "./FilesView";
-import { AuditView } from "./AuditView";
+import { AdminView } from "./AdminView";
 import { SettingsView } from "./SettingsView";
 import { LanStatus, SubChatLogo } from "./Shared";
 
@@ -48,6 +50,7 @@ export function SubChatApp() {
   const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [settings, setSettings] = useState<WorkspaceSettings>(defaultSettings);
   const [view, setView] = useState<ViewId>("home");
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("appearance");
   const [activeChannelId, setActiveChannelId] = useState("general");
   const [activeDmId, setActiveDmId] = useState("dm-maya");
   const [activeNoteId, setActiveNoteId] = useState("note-runbook");
@@ -289,6 +292,26 @@ export function SubChatApp() {
     toast.success("Reply synced");
   };
 
+  const addUser = async (input: AddUserInput) => {
+    if (!currentUser) return;
+    const user = await subchatClient.addUser(currentUser.id, input);
+    setUsers((current) => [...current, user]);
+    setDirectMessages((current) => [
+      ...current,
+      { id: `dm-${user.id}`, userId: user.id, unread: 0 },
+    ]);
+    setChannels((current) =>
+      current.map((channel) =>
+        channel.id === "general" && !channel.members.includes(user.id)
+          ? { ...channel, members: [...channel.members, user.id] }
+          : channel,
+      ),
+    );
+    toast.success("User added", {
+      description: `${user.name} is now part of the local workspace.`,
+    });
+  };
+
   const changeSettings = (next: WorkspaceSettings) => {
     setSettings(next);
     void subchatClient.saveSettings(next);
@@ -307,6 +330,7 @@ export function SubChatApp() {
           activeView={view}
           onNavigate={navigate}
           currentUser={currentUser}
+          isAdmin={currentUser.role === "admin"}
           onSignOut={() => void logout()}
         />
         <SecondarySidebar
@@ -331,6 +355,8 @@ export function SubChatApp() {
           onFileFilterChange={setFileFilter}
           onNewNote={() => void newNote()}
           onNavigate={navigate}
+          settingsSection={settingsSection}
+          onSettingsSectionChange={setSettingsSection}
         />
 
         <section className="flex min-w-0 flex-1 flex-col">
@@ -409,12 +435,24 @@ export function SubChatApp() {
                 />
               )}
               {view === "audit" && (
-                <AuditView records={auditRecords} users={users} onRestore={restoreRecord} />
+                <AdminView
+                  records={auditRecords}
+                  users={users}
+                  channels={channels}
+                  messages={messages}
+                  notes={notes}
+                  blobs={blobs}
+                  currentUser={currentUser}
+                  onRestore={restoreRecord}
+                  onAddUser={addUser}
+                />
               )}
               {view === "settings" && (
                 <SettingsView
                   settings={settings}
                   currentUser={currentUser}
+                  section={settingsSection}
+                  onSectionChange={setSettingsSection}
                   onChange={changeSettings}
                 />
               )}

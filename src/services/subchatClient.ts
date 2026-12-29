@@ -13,6 +13,7 @@ export type ThemeMode = "light" | "dark" | "system";
 export type AccentName = "indigo" | "emerald" | "amber" | "rose" | "slate";
 export type MessageDensity = "comfortable" | "compact";
 export type AuditRecordType = "message" | "note" | "media";
+export type SettingsSection = "appearance" | "notifications" | "about";
 
 export interface WorkspaceUser {
   id: string;
@@ -148,6 +149,13 @@ export interface FeedData {
   };
   mentions: FeedMention[];
   activities: ActivityItem[];
+}
+
+export interface AddUserInput {
+  name: string;
+  username: string;
+  title: string;
+  role: WorkspaceUser["role"];
 }
 
 export interface SaveNoteInput {
@@ -722,6 +730,45 @@ export const subchatClient = {
   async listUsers(): Promise<WorkspaceUser[]> {
     await wait();
     return clone(readState().users);
+  },
+
+  // Preview-only role enforcement. The future Rust transport must authorize this
+  // operation again on the trusted LAN service; localStorage is not a security boundary.
+  async addUser(requestedBy: string, input: AddUserInput): Promise<WorkspaceUser> {
+    await wait();
+    const state = readState();
+    const requester = state.users.find((user) => user.id === requestedBy);
+    if (requester?.role !== "admin") throw new Error("Administrator access required.");
+    const name = input.name.trim();
+    const username = input.username.trim().toLowerCase();
+    if (!name || !username) throw new Error("Name and username are required.");
+    if (!/^[a-z0-9._-]+$/.test(username)) {
+      throw new Error("Username can only use letters, numbers, dots, dashes, and underscores.");
+    }
+    if (state.users.some((user) => user.username.toLowerCase() === username)) {
+      throw new Error("That username is already in use.");
+    }
+    const initials = name
+      .split(/\s+/)
+      .map((part) => part[0] ?? "")
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+    const user: WorkspaceUser = {
+      id: makeId("user"),
+      name,
+      username,
+      initials: initials || "U",
+      role: input.role,
+      title: input.title.trim() || "Team member",
+      presence: "offline",
+    };
+    state.users.push(user);
+    state.directMessages.push({ id: `dm-${user.id}`, userId: user.id, unread: 0 });
+    const general = state.channels.find((channel) => channel.id === "general");
+    if (general && !general.members.includes(user.id)) general.members.push(user.id);
+    writeState(state);
+    return clone(user);
   },
 
   async listChannels(): Promise<Channel[]> {

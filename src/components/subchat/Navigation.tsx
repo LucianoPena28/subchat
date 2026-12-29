@@ -4,13 +4,13 @@ import {
   Files,
   Hash,
   Home,
+  Info,
   LogOut,
   MessageCircle,
   NotebookPen,
   Palette,
   Plus,
   Search,
-  Settings2,
   ShieldCheck,
   SlidersHorizontal,
   UsersRound,
@@ -23,6 +23,7 @@ import type {
   SharedNote,
   ViewId,
   WorkspaceUser,
+  SettingsSection,
 } from "@/services/subchatClient";
 import { cn } from "@/lib/utils";
 import { Avatar, LanStatus, StatusDot, SubChatLogo, formatShortDate } from "./Shared";
@@ -33,7 +34,7 @@ export const VIEW_LABELS: Record<ViewId, string> = {
   dms: "Direct messages",
   notes: "Shared notepad",
   files: "Media & files",
-  audit: "Admin audit",
+  audit: "Administration",
   settings: "Theme & settings",
 };
 
@@ -43,7 +44,7 @@ const navItems: { id: ViewId; label: string; icon: ComponentType<{ className?: s
   { id: "dms", label: "Direct messages", icon: MessageCircle },
   { id: "notes", label: "Shared notepad", icon: NotebookPen },
   { id: "files", label: "Media & files", icon: Files },
-  { id: "audit", label: "Admin audit", icon: ShieldCheck },
+  { id: "audit", label: "Administration", icon: ShieldCheck },
   { id: "settings", label: "Theme & settings", icon: Palette },
 ];
 
@@ -51,11 +52,13 @@ export function LeftRail({
   activeView,
   onNavigate,
   currentUser,
+  isAdmin,
   onSignOut,
 }: {
   activeView: ViewId;
   onNavigate: (view: ViewId) => void;
   currentUser: WorkspaceUser;
+  isAdmin: boolean;
   onSignOut: () => void;
 }) {
   return (
@@ -71,29 +74,31 @@ export function LeftRail({
         <SubChatLogo compact />
       </button>
       <div className="flex w-full flex-1 flex-col items-center gap-1.5">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              title={item.label}
-              aria-label={item.label}
-              aria-current={active ? "page" : undefined}
-              onClick={() => onNavigate(item.id)}
-              className={cn(
-                "group relative flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150",
-                active
-                  ? "bg-rail-active text-rail-foreground"
-                  : "text-rail-muted hover:bg-rail-active/60 hover:text-rail-foreground",
-              )}
-            >
-              {active && <span className="absolute -left-3 h-5 w-1 rounded-r-full bg-primary" />}
-              <Icon className="h-[19px] w-[19px]" />
-            </button>
-          );
-        })}
+        {navItems
+          .filter((item) => item.id !== "audit" || isAdmin)
+          .map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                title={item.label}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
+                onClick={() => onNavigate(item.id)}
+                className={cn(
+                  "group relative flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150",
+                  active
+                    ? "bg-rail-active text-rail-foreground"
+                    : "text-rail-muted hover:bg-rail-active/60 hover:text-rail-foreground",
+                )}
+              >
+                {active && <span className="absolute -left-3 h-5 w-1 rounded-r-full bg-primary" />}
+                <Icon className="h-[19px] w-[19px]" />
+              </button>
+            );
+          })}
       </div>
       <div className="flex flex-col items-center gap-3">
         <button
@@ -141,6 +146,8 @@ interface SidebarProps {
   onFileFilterChange: (filter: "all" | FileKind) => void;
   onNewNote: () => void;
   onNavigate: (view: ViewId) => void;
+  settingsSection: SettingsSection;
+  onSettingsSectionChange: (section: SettingsSection) => void;
 }
 
 export function SecondarySidebar(props: SidebarProps) {
@@ -209,7 +216,12 @@ export function SecondarySidebar(props: SidebarProps) {
           {view === "notes" && <NotesSidebar {...props} />}
           {view === "files" && <FilesSidebar {...props} />}
           {view === "audit" && <AuditSidebar notes={props.notes} />}
-          {view === "settings" && <SettingsSidebar />}
+          {view === "settings" && (
+            <SettingsSidebar
+              section={props.settingsSection}
+              onSectionChange={props.onSettingsSectionChange}
+            />
+          )}
         </div>
 
         <div className="border-t p-4">
@@ -544,28 +556,44 @@ function AuditSidebar({ notes }: { notes: SharedNote[] }) {
   );
 }
 
-function SettingsSidebar() {
+function SettingsSidebar({
+  section,
+  onSectionChange,
+}: {
+  section: SettingsSection;
+  onSectionChange: (section: SettingsSection) => void;
+}) {
+  const items = [
+    { id: "appearance" as const, label: "Appearance", icon: Palette },
+    { id: "notifications" as const, label: "Notifications", icon: Bell },
+    { id: "about" as const, label: "About", icon: Info },
+  ];
   return (
     <div className="pt-4">
       <SidebarHeading>Preferences</SidebarHeading>
       <div className="space-y-1">
-        <button className="flex w-full items-center gap-2.5 rounded-lg bg-accent px-3 py-2.5 text-xs font-semibold text-accent-foreground">
-          <Palette className="h-4 w-4" />
-          Appearance
-        </button>
-        <div className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs text-muted-foreground">
-          <Bell className="h-4 w-4" />
-          Notifications
-        </div>
-        <div className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs text-muted-foreground">
-          <Settings2 className="h-4 w-4" />
-          Local workspace
-        </div>
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSectionChange(item.id)}
+            className={cn(
+              "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs",
+              section === item.id
+                ? "bg-accent font-semibold text-accent-foreground"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+            )}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </button>
+        ))}
       </div>
       <div className="mt-7 rounded-xl bg-secondary/70 p-4">
         <p className="text-xs font-semibold">Make it yours</p>
         <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-          Theme, accent, and message density are saved on this device.
+          Theme, accent, and message density are saved on this device. Open About for desktop and
+          LAN details.
         </p>
       </div>
     </div>

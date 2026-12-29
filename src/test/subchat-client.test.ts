@@ -70,3 +70,33 @@ describe("SubChat local client", () => {
     });
   });
 });
+
+describe("SubChat local administration", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await subchatClient.resetWorkspace();
+  });
+
+  it("allows an admin to add a local user and rejects a member", async () => {
+    const input = {
+      name: "Riley Stone",
+      username: "riley",
+      title: "Support engineer",
+      role: "member" as const,
+    };
+    await expect(subchatClient.addUser("u-maya", input)).rejects.toThrow("Administrator");
+
+    const user = await subchatClient.addUser("u-alex", input);
+    expect(user).toMatchObject({
+      name: "Riley Stone",
+      username: "riley",
+      initials: "RS",
+      presence: "offline",
+    });
+    expect((await subchatClient.listUsers()).some((item) => item.id === user.id)).toBe(true);
+    expect((await subchatClient.listDirectMessages()).some((dm) => dm.userId === user.id)).toBe(
+      true,
+    );
+    await expect(subchatClient.addUser("u-alex", input)).rejects.toThrow("already in use");
+  });
+});

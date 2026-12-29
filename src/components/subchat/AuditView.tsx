@@ -24,10 +24,12 @@ export function AuditView({
   records,
   users,
   onRestore,
+  embedded = false,
 }: {
   records: AuditRecord[];
   users: WorkspaceUser[];
   onRestore: (type: AuditRecordType, id: string) => Promise<void>;
+  embedded?: boolean;
 }) {
   const [userFilter, setUserFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -57,25 +59,27 @@ export function AuditView({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-background">
-      <div className="mx-auto max-w-[1240px] px-6 py-7 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-[-0.03em]">Admin audit & restore</h1>
-              <span className="rounded-full bg-primary/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-primary">
-                Admin
-              </span>
+    <div className={embedded ? "h-full bg-background" : "h-full overflow-y-auto bg-background"}>
+      <div className={embedded ? "p-0" : "mx-auto max-w-[1240px] px-6 py-7 lg:px-8"}>
+        {!embedded && (
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-semibold tracking-[-0.03em]">Admin audit & restore</h1>
+                <span className="rounded-full bg-primary/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-primary">
+                  Admin
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Review hidden content and restore it without losing its history.
+              </p>
             </div>
-            <p className="mt-1.5 text-xs text-muted-foreground">
-              Review hidden content and restore it without losing its history.
-            </p>
+            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-success" />
+              Soft-delete protection is on
+            </div>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 text-success" />
-            Soft-delete protection is on
-          </div>
-        </div>
+        )}
 
         <div className="mt-6 grid grid-cols-3 gap-3">
           <AuditStat icon={EyeOff} value={hiddenCount} label="Hidden items" />
