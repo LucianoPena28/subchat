@@ -13,3 +13,9 @@
 - [x] Add CIT, TIB, and DOS team workspaces without replacing existing local data.
 - [x] Add theme presets and motion-controlled backgrounds with login light/dark controls.
 - [x] Verify KGIS teams, saved themes, and reduced-motion behavior.
+
+- [ ] Replace sample people with the uploaded KGIS roster (Admins, CIT, TIB) and simulated conversations.
+- [ ] Admin review: people & teams, messages, login activity, media & items.
+- [ ] Theme previews that render the real theme/background; futuristic animated login backgrounds.
+- [ ] Collapsible side panel and a vertical/horizontal menu layout choice.
+- [ ] Deployment readiness: README, tests, lint, browser walkthrough.
