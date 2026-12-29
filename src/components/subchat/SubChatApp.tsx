@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { PanelLeft } from "lucide-react";
 import {
   subchatClient,
+  KGIS_TEAMS,
   type AddUserInput,
   type AuditRecord,
   type Channel,
@@ -25,11 +26,14 @@ import { HomeView } from "./HomeView";
 import { ConversationView, ThreadDrawer } from "./ConversationView";
 import { NotesView } from "./NotesView";
 import { FilesView } from "./FilesView";
-import { AdminView } from "./AdminView";
+import { MentionsView } from "./MentionsView";
+import { AdminView, type AdminSection } from "./AdminView";
 import { SettingsView } from "./SettingsView";
 import { LanStatus, SubChatLogo } from "./Shared";
 
 const defaultSettings: WorkspaceSettings = {
+  background: "aurora",
+  motion: true,
   theme: "light",
   accent: "indigo",
   density: "comfortable",
@@ -50,7 +54,11 @@ export function SubChatApp() {
   const [auditRecords, setAuditRecords] = useState<AuditRecord[]>([]);
   const [settings, setSettings] = useState<WorkspaceSettings>(defaultSettings);
   const [view, setView] = useState<ViewId>("home");
+  const [homeSection, setHomeSection] = useState<"overview" | "mentions">("overview");
+  const [adminSection, setAdminSection] = useState<AdminSection>("overview");
+  const [selectedBlobId, setSelectedBlobId] = useState<string | null>(null);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("appearance");
+  const [teamId, setTeamId] = useState("all");
   const [activeChannelId, setActiveChannelId] = useState("general");
   const [activeDmId, setActiveDmId] = useState("dm-maya");
   const [activeNoteId, setActiveNoteId] = useState("note-runbook");
@@ -100,6 +108,7 @@ export function SubChatApp() {
         const existing = await subchatClient.getSession();
         if (!active) return;
         setSession(existing);
+        setSettings(await subchatClient.getSettings());
         if (existing) await loadData();
       } finally {
         if (active) setBooting(false);
@@ -118,6 +127,8 @@ export function SubChatApp() {
       root.classList.toggle("dark", dark);
       root.dataset["accent"] = settings.accent;
       root.dataset["density"] = settings.density;
+      root.dataset["background"] = settings.background;
+      root.dataset["motion"] = settings.motion ? "on" : "off";
     };
     apply();
     media.addEventListener("change", apply);
@@ -133,12 +144,14 @@ export function SubChatApp() {
 
   const navigate = (nextView: ViewId) => {
     setView(nextView);
+    if (nextView === "files") setSelectedBlobId(null);
     setSearch("");
     setSidebarOpen(false);
     setThreadMessageId(null);
   };
 
   const openChannel = (id: string) => {
+    setTeamId(KGIS_TEAMS.find((team) => team.channelIds.includes(id))?.id ?? "all");
     setActiveChannelId(id);
     setChannels((current) =>
       current.map((channel) => (channel.id === id ? { ...channel, unread: 0 } : channel)),
@@ -152,8 +165,15 @@ export function SubChatApp() {
     navigate("dms");
   };
 
+  const openFile = (id: string) => {
+    setFileFilter("all");
+    navigate("files");
+    setSelectedBlobId(id);
+  };
+
   const openNote = (id: string) => {
     setActiveNoteId(id);
+    setNoteFolder("All notes");
     navigate("notes");
   };
 
@@ -171,7 +191,10 @@ export function SubChatApp() {
     setView("home");
   };
 
-  const refreshAudit = async () => setAuditRecords(await subchatClient.listAuditRecords());
+  const refreshAudit = async () => {
+    setAuditRecords(await subchatClient.listAuditRecords());
+    setFeed(await subchatClient.listFeed());
+  };
 
   const sendMessage = async (body: string, attachments: MessageAttachment[]) => {
     if (!currentUser) return;
@@ -183,6 +206,7 @@ export function SubChatApp() {
       attachments,
     );
     setMessages((current) => [...current, message]);
+    await refreshAudit();
     window.setTimeout(() => {
       void subchatClient.syncMessage(message.id).then((synced) => {
         setMessages((current) => current.map((item) => (item.id === synced.id ? synced : item)));
@@ -318,7 +342,8 @@ export function SubChatApp() {
   };
 
   if (booting) return <LoadingWorkspace />;
-  if (!session) return <LoginGate onLogin={login} />;
+  if (!session)
+    return <LoginGate onLogin={login} settings={settings} onSettingsChange={changeSettings} />;
   if (!currentUser || !feed) return <LoadingWorkspace />;
 
   const conversationId = view === "dms" ? activeDmId : activeChannelId;
@@ -334,13 +359,36 @@ export function SubChatApp() {
           onSignOut={() => void logout()}
         />
         <SecondarySidebar
+          homeSection={homeSection}
+          onHomeSectionChange={(section) => {
+            setHomeSection(section);
+            setSidebarOpen(false);
+          }}
+          adminSection={adminSection}
+          onAdminSectionChange={(section) => {
+            setAdminSection(section);
+            setSidebarOpen(false);
+          }}
           view={view}
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           users={users}
-          channels={channels}
+          channels={
+            teamId === "all"
+              ? channels
+              : channels.filter((channel) =>
+                  KGIS_TEAMS.find((team) => team.id === teamId)?.channelIds.includes(channel.id),
+                )
+          }
+          teamId={teamId}
+          onTeamChange={(id) => {
+            setTeamId(id);
+            setSearch("");
+            if (id !== "all") openChannel(id);
+          }}
           directMessages={directMessages}
           notes={notes}
+          blobs={blobs}
           activeChannelId={activeChannelId}
           activeDmId={activeDmId}
           activeNoteId={activeNoteId}
@@ -359,7 +407,11 @@ export function SubChatApp() {
           onSettingsSectionChange={setSettingsSection}
         />
 
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section className="relative isolate flex min-w-0 flex-1 flex-col">
+          <div
+            aria-hidden="true"
+            className="workspace-atmosphere pointer-events-none absolute inset-0 -z-10"
+          />
           <header className="flex h-12 shrink-0 items-center justify-between border-b bg-card px-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2">
               <button
@@ -369,9 +421,7 @@ export function SubChatApp() {
               >
                 <PanelLeft className="h-4 w-4" />
               </button>
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">
-                Northstar Studio
-              </span>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">KGIS</span>
               <span className="hidden text-[11px] text-muted-foreground/60 sm:inline">/</span>
               <span className="truncate text-[11px] font-semibold">{VIEW_LABELS[view]}</span>
             </div>
@@ -385,15 +435,34 @@ export function SubChatApp() {
 
           <div className="flex min-h-0 flex-1">
             <main className="min-w-0 flex-1">
-              {view === "home" && (
+              {view === "home" && homeSection === "mentions" && (
+                <MentionsView
+                  feed={feed}
+                  users={users}
+                  search={search}
+                  onOpenChannel={openChannel}
+                  onOpenDm={openDm}
+                  onOpenNote={openNote}
+                  onOpenFile={openFile}
+                />
+              )}
+              {view === "home" && homeSection === "overview" && (
                 <HomeView
+                  currentUser={currentUser}
+                  channels={channels}
+                  search={search}
                   feed={feed}
                   users={users}
                   notes={notes}
                   blobs={blobs}
                   onOpenChannel={openChannel}
+                  onOpenDm={openDm}
+                  onOpenFile={openFile}
                   onOpenNote={openNote}
-                  onOpenFiles={() => navigate("files")}
+                  onOpenFiles={() => {
+                    setSelectedBlobId(null);
+                    navigate("files");
+                  }}
                   onNavigate={navigate}
                 />
               )}
@@ -424,6 +493,7 @@ export function SubChatApp() {
               )}
               {view === "files" && (
                 <FilesView
+                  initialBlobId={selectedBlobId}
                   blobs={blobs}
                   users={users}
                   filter={fileFilter}
@@ -436,6 +506,8 @@ export function SubChatApp() {
               )}
               {view === "audit" && (
                 <AdminView
+                  section={adminSection}
+                  onSectionChange={setAdminSection}
                   records={auditRecords}
                   users={users}
                   channels={channels}

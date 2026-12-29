@@ -1,5 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { AlertCircle, ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  UserRound,
+  Sun,
+  Moon,
+  Monitor,
+  Pause,
+  Play,
+} from "lucide-react";
+import type { WorkspaceSettings } from "@/services/subchatClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,7 +20,11 @@ import { LanStatus, SubChatLogo } from "./Shared";
 
 export function LoginGate({
   onLogin,
+  settings,
+  onSettingsChange,
 }: {
+  settings: WorkspaceSettings;
+  onSettingsChange: (settings: WorkspaceSettings) => void;
   onLogin: (username: string, password: string) => Promise<void>;
 }) {
   const [username, setUsername] = useState("alex");
@@ -30,12 +47,44 @@ export function LoginGate({
   };
 
   return (
-    <div className="login-backdrop relative flex min-h-dvh items-center justify-center overflow-hidden px-5 py-10">
-      <main className="w-full max-w-[430px]">
+    <div className="login-backdrop relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-5 py-10">
+      <div
+        className="absolute right-4 top-4 z-20 flex gap-1 rounded-xl border bg-card/90 p-1"
+        aria-label="Login appearance"
+      >
+        {(
+          [
+            { id: "light", icon: Sun },
+            { id: "dark", icon: Moon },
+            { id: "system", icon: Monitor },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            aria-label={`Use ${item.id} theme`}
+            aria-pressed={settings.theme === item.id}
+            onClick={() => onSettingsChange({ ...settings, theme: item.id })}
+            className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <item.icon className="h-4 w-4" />
+          </button>
+        ))}
+        <button
+          aria-label={settings.motion ? "Pause background animation" : "Play background animation"}
+          onClick={() => onSettingsChange({ ...settings, motion: !settings.motion })}
+          className="rounded-lg p-2 text-muted-foreground hover:bg-accent"
+        >
+          {settings.motion ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+      </div>
+      <main className="relative z-10 w-full max-w-[430px]">
         <div className="mb-7 flex flex-col items-center text-center">
           <SubChatLogo className="mb-5 scale-110" />
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-primary">
+            CIT · TIB · DOS
+          </p>
           <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-            Your team, notes, and files — together on your local network.
+            Your teams, connected through KGIS.
           </p>
         </div>
 

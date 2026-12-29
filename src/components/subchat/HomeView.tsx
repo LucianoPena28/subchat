@@ -10,6 +10,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import type {
+  Channel,
   ActivityItem,
   FeedData,
   MediaBlob,
@@ -20,11 +21,16 @@ import type {
 import { Avatar, formatTime, getUser } from "./Shared";
 
 interface HomeViewProps {
+  currentUser: WorkspaceUser;
+  channels: Channel[];
+  search: string;
   feed: FeedData;
   users: WorkspaceUser[];
   notes: SharedNote[];
   blobs: MediaBlob[];
   onOpenChannel: (id: string) => void;
+  onOpenDm: (id: string) => void;
+  onOpenFile: (id: string) => void;
   onOpenNote: (id: string) => void;
   onOpenFiles: () => void;
   onNavigate: (view: ViewId) => void;
@@ -32,10 +38,15 @@ interface HomeViewProps {
 
 export function HomeView({
   feed,
+  currentUser,
+  channels,
+  search,
   users,
   notes,
   blobs,
   onOpenChannel,
+  onOpenDm,
+  onOpenFile,
   onOpenNote,
   onOpenFiles,
   onNavigate,
@@ -49,7 +60,7 @@ export function HomeView({
   const openActivity = (activity: ActivityItem) => {
     if (activity.target === "channels") onOpenChannel(activity.targetId);
     if (activity.target === "notes") onOpenNote(activity.targetId);
-    if (activity.target === "files") onOpenFiles();
+    if (activity.target === "files") onOpenFile(activity.targetId);
   };
 
   return (
@@ -59,7 +70,7 @@ export function HomeView({
           <div>
             <p className="text-xs font-medium text-muted-foreground">Tuesday, 29 December</p>
             <h1 className="mt-1.5 text-2xl font-semibold tracking-[-0.035em]">
-              Good afternoon, Alex
+              Welcome back, {currentUser.name.split(" ")[0]}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Here’s what’s happening across your LAN workspace.
@@ -83,10 +94,10 @@ export function HomeView({
           </div>
         </div>
 
-        <div className="mt-7 grid grid-cols-3 gap-3">
+        <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <StatCard
             icon={AtSign}
-            value="4"
+            value={`${channels.filter((channel) => channel.unread > 0).length}`}
             label="Unread channels"
             onClick={() => onNavigate("channels")}
           />
@@ -154,31 +165,35 @@ export function HomeView({
                 </span>
               </div>
               <div className="divide-y">
-                {feed.activities.map((activity) => {
-                  const actor = getUser(users, activity.actorId);
-                  if (!actor) return null;
-                  return (
-                    <button
-                      key={activity.id}
-                      onClick={() => openActivity(activity)}
-                      className="group flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-secondary/60 sm:px-6"
-                    >
-                      <Avatar user={actor} size="sm" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold">
-                          {activity.title}
+                {feed.activities
+                  .filter((item) =>
+                    `${item.title} ${item.detail}`.toLowerCase().includes(search.toLowerCase()),
+                  )
+                  .map((activity) => {
+                    const actor = getUser(users, activity.actorId);
+                    if (!actor) return null;
+                    return (
+                      <button
+                        key={activity.id}
+                        onClick={() => openActivity(activity)}
+                        className="group flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-secondary/60 sm:px-6"
+                      >
+                        <Avatar user={actor} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold">
+                            {activity.title}
+                          </span>
+                          <span className="mt-1 block truncate text-[11px] text-muted-foreground">
+                            {actor.name} · {activity.detail}
+                          </span>
                         </span>
-                        <span className="mt-1 block truncate text-[11px] text-muted-foreground">
-                          {actor.name} · {activity.detail}
+                        <span className="hidden text-[11px] text-muted-foreground sm:block">
+                          {formatTime(activity.timestamp)}
                         </span>
-                      </span>
-                      <span className="hidden text-[11px] text-muted-foreground sm:block">
-                        {formatTime(activity.timestamp)}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                    </button>
-                  );
-                })}
+                        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                      </button>
+                    );
+                  })}
               </div>
             </section>
           </div>
@@ -190,32 +205,38 @@ export function HomeView({
               </div>
               <div className="p-3">
                 {feed.mentions.length > 0 ? (
-                  feed.mentions.map((mention) => {
-                    const sender = getUser(users, mention.senderId);
-                    if (!sender) return null;
-                    return (
-                      <button
-                        key={mention.id}
-                        onClick={() => onOpenChannel(mention.conversationId)}
-                        className="w-full rounded-xl p-3 text-left transition-colors hover:bg-secondary/70"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Avatar user={sender} size="xs" />
-                          <span className="text-xs font-semibold">{sender.name}</span>
-                          <span className="text-[10px] text-muted-foreground">
-                            {formatTime(mention.sentAt)}
+                  feed.mentions
+                    .filter((item) => item.body.toLowerCase().includes(search.toLowerCase()))
+                    .map((mention) => {
+                      const sender = getUser(users, mention.senderId);
+                      if (!sender) return null;
+                      return (
+                        <button
+                          key={mention.id}
+                          onClick={() =>
+                            mention.conversationId.startsWith("dm-")
+                              ? onOpenDm(mention.conversationId)
+                              : onOpenChannel(mention.conversationId)
+                          }
+                          className="w-full rounded-xl p-3 text-left transition-colors hover:bg-secondary/70"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Avatar user={sender} size="xs" />
+                            <span className="text-xs font-semibold">{sender.name}</span>
+                            <span className="text-[10px] text-muted-foreground">
+                              {formatTime(mention.sentAt)}
+                            </span>
+                          </div>
+                          <p className="mt-2.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                            {mention.body}
+                          </p>
+                          <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
+                            <Hash className="h-3 w-3" />
+                            {mention.conversationId}
                           </span>
-                        </div>
-                        <p className="mt-2.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
-                          {mention.body}
-                        </p>
-                        <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-primary">
-                          <Hash className="h-3 w-3" />
-                          {mention.conversationId}
-                        </span>
-                      </button>
-                    );
-                  })
+                        </button>
+                      );
+                    })
                 ) : (
                   <p className="p-4 text-xs text-muted-foreground">You’re all caught up.</p>
                 )}

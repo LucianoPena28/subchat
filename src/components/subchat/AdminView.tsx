@@ -14,6 +14,7 @@ import {
   UserRoundPlus,
   UsersRound,
 } from "lucide-react";
+import { KGIS_TEAMS } from "@/services/subchatClient";
 import type {
   AddUserInput,
   AuditRecord,
@@ -27,7 +28,7 @@ import { AuditView } from "./AuditView";
 import { Avatar, LanStatus, StatusDot } from "./Shared";
 import { cn } from "@/lib/utils";
 
-type AdminSection = "overview" | "users" | "audit";
+export type AdminSection = "overview" | "users" | "audit";
 
 const adminTabs: { id: AdminSection; label: string }[] = [
   { id: "overview", label: "Workspace overview" },
@@ -45,7 +46,11 @@ export function AdminView({
   currentUser,
   onRestore,
   onAddUser,
+  section,
+  onSectionChange: setSection,
 }: {
+  section: AdminSection;
+  onSectionChange: (section: AdminSection) => void;
   records: AuditRecord[];
   users: WorkspaceUser[];
   channels: Channel[];
@@ -56,8 +61,6 @@ export function AdminView({
   onRestore: (type: "message" | "note" | "media", id: string) => Promise<void>;
   onAddUser: (input: AddUserInput) => Promise<void>;
 }) {
-  const [section, setSection] = useState<AdminSection>("overview");
-
   if (currentUser.role !== "admin") {
     return (
       <div className="flex h-full items-center justify-center bg-background px-6">
@@ -78,7 +81,7 @@ export function AdminView({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-transparent">
       <header className="shrink-0 border-b bg-card px-5 py-4 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -192,6 +195,20 @@ function WorkspaceOverview({
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+      <section className="mb-6">
+        <h2 className="mb-3 text-sm font-semibold">KGIS teams</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {KGIS_TEAMS.map((team) => (
+            <div key={team.id} className="rounded-xl border bg-card p-4">
+              <p className="font-semibold text-primary">{team.name}</p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {channels.find((channel) => channel.id === team.id)?.members.length ?? 0} members ·
+                #{team.id}-general
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-xl border bg-card p-4">
@@ -217,7 +234,7 @@ function WorkspaceOverview({
             <Activity className="h-4 w-4 text-success" />
           </div>
           <div className="mt-5 space-y-3">
-            <HealthRow label="LAN transport" detail="Connected · Northstar Studio" />
+            <HealthRow label="LAN transport" detail="Connected · KGIS" />
             <HealthRow label="Message sync" detail="Ready · local queue available" />
             <HealthRow label="File storage" detail="Available · browser preview storage" />
             <HealthRow

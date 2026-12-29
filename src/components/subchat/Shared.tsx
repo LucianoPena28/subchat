@@ -12,9 +12,20 @@ export function SubChatLogo({
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-        <MessageSquareMore className="h-5 w-5" strokeWidth={2.2} />
+        <svg viewBox="0 0 32 32" className="h-6 w-6" aria-hidden="true">
+          <path
+            d="M8 7v18M11 16 23 7M11 16l12 9"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="24" cy="7" r="2.5" fill="currentColor" />
+          <circle cx="24" cy="25" r="2.5" fill="currentColor" />
+        </svg>
       </div>
-      {!compact && <span className="text-[19px] font-bold tracking-[-0.035em]">SubChat</span>}
+      {!compact && <span className="text-[19px] font-bold tracking-[-0.035em]">KGIS</span>}
     </div>
   );
 }

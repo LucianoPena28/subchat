@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { Avatar, formatBytes, formatDate, formatShortDate, getUser } from "./Shared";
 
 interface FilesViewProps {
+  initialBlobId: string | null;
   blobs: MediaBlob[];
   users: WorkspaceUser[];
   filter: "all" | FileKind;
@@ -36,11 +37,21 @@ interface FilesViewProps {
   onHide: (id: string) => Promise<void>;
 }
 
-export function FilesView({ blobs, users, filter, search, onUpload, onHide }: FilesViewProps) {
+export function FilesView({
+  blobs,
+  users,
+  filter,
+  search,
+  onUpload,
+  onHide,
+  initialBlobId,
+}: FilesViewProps) {
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [selected, setSelected] = useState<MediaBlob | null>(null);
+  const [selected, setSelected] = useState<MediaBlob | null>(
+    () => blobs.find((blob) => blob.id === initialBlobId && !blob.hidden) ?? null,
+  );
   const inputRef = useRef<HTMLInputElement>(null);
 
   const files = blobs.filter(
@@ -71,7 +82,7 @@ export function FilesView({ blobs, users, filter, search, onUpload, onHide }: Fi
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-background">
+    <div className="h-full overflow-y-auto bg-transparent">
       <div className="mx-auto max-w-[1180px] px-6 py-7 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

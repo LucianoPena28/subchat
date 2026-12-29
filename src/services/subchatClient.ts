@@ -13,6 +13,17 @@ export type ThemeMode = "light" | "dark" | "system";
 export type AccentName = "indigo" | "emerald" | "amber" | "rose" | "slate";
 export type MessageDensity = "comfortable" | "compact";
 export type AuditRecordType = "message" | "note" | "media";
+export type BackgroundStyle = "none" | "aurora" | "waves" | "grid";
+export interface WorkspaceTeam {
+  id: string;
+  name: string;
+  channelIds: string[];
+}
+export const KGIS_TEAMS: WorkspaceTeam[] = [
+  { id: "cit", name: "CIT", channelIds: ["cit"] },
+  { id: "tib", name: "TIB", channelIds: ["tib"] },
+  { id: "dos", name: "DOS", channelIds: ["dos"] },
+];
 export type SettingsSection = "appearance" | "notifications" | "about";
 
 export interface WorkspaceUser {
@@ -107,6 +118,8 @@ export interface AuditRecord {
 }
 
 export interface WorkspaceSettings {
+  background: BackgroundStyle;
+  motion: boolean;
   theme: ThemeMode;
   accent: AccentName;
   density: MessageDensity;
@@ -655,6 +668,8 @@ function seedState(): WorkspaceState {
     notes,
     blobs,
     settings: {
+      background: "aurora",
+      motion: true,
       theme: "light",
       accent: "indigo",
       density: "comfortable",
@@ -664,15 +679,31 @@ function seedState(): WorkspaceState {
   };
 }
 
+function upgradeWorkspace(state: WorkspaceState): WorkspaceState {
+  state.settings.background ??= "aurora";
+  state.settings.motion ??= true;
+  for (const team of KGIS_TEAMS) {
+    if (!state.channels.some((channel) => channel.id === team.id))
+      state.channels.push({
+        id: team.id,
+        name: `${team.id}-general`,
+        description: `${team.name} team conversations and coordination`,
+        unread: 0,
+        members: state.users.map((user) => user.id),
+      });
+  }
+  return state;
+}
+
 function readState(): WorkspaceState {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as WorkspaceState;
+    if (raw) return upgradeWorkspace(JSON.parse(raw) as WorkspaceState);
   } catch {
     // WebView privacy modes can disable storage; the in-memory fallback still works.
   }
   memoryState ??= seedState();
-  return memoryState;
+  return upgradeWorkspace(memoryState);
 }
 
 function writeState(state: WorkspaceState) {
@@ -699,6 +730,10 @@ function conversationTitle(state: WorkspaceState, conversationId: string) {
 }
 
 export const subchatClient = {
+  async listTeams(): Promise<WorkspaceTeam[]> {
+    await wait();
+    return clone(KGIS_TEAMS);
+  },
   async login(username: string, password: string): Promise<Session> {
     await wait();
     const state = readState();
@@ -706,9 +741,7 @@ export const subchatClient = {
       (item) => item.username.toLowerCase() === username.trim().toLowerCase(),
     );
     if (!user || password !== "subchat") {
-      throw new Error(
-        "Those credentials don’t match a local workspace account. Try alex / subchat.",
-      );
+      throw new Error("Those credentials don’t match a local workspace account.");
     }
     state.session = { userId: user.id, username: user.username, signedInAt: timestamp() };
     writeState(state);
@@ -784,8 +817,20 @@ export const subchatClient = {
   async listFeed(): Promise<FeedData> {
     await wait();
     const state = readState();
+    const viewer = state.users.find((user) => user.id === state.session?.userId);
+    const mentionNames = viewer
+      ? [viewer.username, viewer.name.split(" ")[0] ?? viewer.username].map((name) =>
+          name.toLowerCase(),
+        )
+      : [];
     const mentions = state.messages
-      .filter((message) => !message.hidden && message.body.includes("@Alex"))
+      .filter(
+        (message) =>
+          !message.hidden &&
+          (message.body.match(/@([\w-]+)/g) ?? []).some((token) =>
+            mentionNames.includes(token.slice(1).toLowerCase()),
+          ),
+      )
       .map((message) => ({
         id: message.id,
         conversationId: message.conversationId,
@@ -804,34 +849,44 @@ export const subchatClient = {
       },
       mentions,
       activities: [
-        {
-          id: "activity-1",
-          actorId: "u-priya",
-          title: "Updated January rollout checklist",
-          detail: "Version 8 · Projects folder",
-          timestamp: "2026-12-29T09:58:00.000Z",
-          target: "notes",
-          targetId: "note-launch",
-        },
-        {
-          id: "activity-2",
-          actorId: "u-maya",
-          title: "Shared studio-network.svg",
-          detail: "182 KB · #it-ops",
-          timestamp: "2026-12-29T08:46:00.000Z",
-          target: "files",
-          targetId: "blob-topology",
-        },
-        {
-          id: "activity-3",
-          actorId: "u-jonas",
-          title: "Posted in #general",
-          detail: "Workstation preflight checklist",
-          timestamp: "2026-12-29T09:18:00.000Z",
-          target: "channels",
-          targetId: "general",
-        },
-      ],
+        ...state.notes
+          .filter((note) => !note.hidden)
+          .map((note): ActivityItem => ({
+            id: `activity-${note.id}`,
+            actorId: note.updatedBy,
+            title: `Updated ${note.title}`,
+            detail: `Version ${note.version} · ${note.folder} folder`,
+            timestamp: note.updatedAt,
+            target: "notes",
+            targetId: note.id,
+          })),
+        ...state.blobs
+          .filter((blob) => !blob.hidden)
+          .map((blob): ActivityItem => ({
+            id: `activity-${blob.id}`,
+            actorId: blob.senderId,
+            title: `Shared ${blob.name}`,
+            detail: "Media & files",
+            timestamp: blob.uploadedAt,
+            target: "files",
+            targetId: blob.id,
+          })),
+        ...state.messages
+          .filter(
+            (message) =>
+              !message.hidden &&
+              state.channels.some((channel) => channel.id === message.conversationId),
+          )
+          .map((message): ActivityItem => ({
+            id: `activity-${message.id}`,
+            actorId: message.senderId,
+            title: `Posted in #${message.conversationId}`,
+            detail: message.body || "Shared an attachment",
+            timestamp: message.sentAt,
+            target: "channels",
+            targetId: message.conversationId,
+          })),
+      ].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
     });
   },
 

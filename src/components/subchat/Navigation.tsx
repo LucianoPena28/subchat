@@ -16,17 +16,20 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { KGIS_TEAMS } from "@/services/subchatClient";
 import type {
   Channel,
   DirectMessage,
   FileKind,
+  MediaBlob,
   SharedNote,
   ViewId,
   WorkspaceUser,
   SettingsSection,
 } from "@/services/subchatClient";
+import type { AdminSection } from "./AdminView";
 import { cn } from "@/lib/utils";
-import { Avatar, LanStatus, StatusDot, SubChatLogo, formatShortDate } from "./Shared";
+import { Avatar, LanStatus, StatusDot, SubChatLogo, formatShortDate, formatBytes } from "./Shared";
 
 export const VIEW_LABELS: Record<ViewId, string> = {
   home: "Home feed",
@@ -69,7 +72,7 @@ export function LeftRail({
       <button
         onClick={() => onNavigate("home")}
         className="mb-6 rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rail-foreground"
-        aria-label="SubChat home"
+        aria-label="KGIS home"
       >
         <SubChatLogo compact />
       </button>
@@ -125,6 +128,12 @@ export function LeftRail({
 }
 
 interface SidebarProps {
+  teamId: string;
+  onTeamChange: (id: string) => void;
+  homeSection: "overview" | "mentions";
+  onHomeSectionChange: (section: "overview" | "mentions") => void;
+  adminSection: AdminSection;
+  onAdminSectionChange: (section: AdminSection) => void;
   view: ViewId;
   open: boolean;
   onClose: () => void;
@@ -132,6 +141,7 @@ interface SidebarProps {
   channels: Channel[];
   directMessages: DirectMessage[];
   notes: SharedNote[];
+  blobs: MediaBlob[];
   activeChannelId: string;
   activeDmId: string;
   activeNoteId: string;
@@ -173,7 +183,7 @@ export function SecondarySidebar(props: SidebarProps) {
       <aside
         className={cn(
           "z-30 flex w-[272px] shrink-0 flex-col border-r bg-sidebar transition-transform duration-200",
-          "fixed inset-y-0 left-[68px] md:static md:translate-x-0",
+          "fixed inset-y-0 left-[68px] max-md:w-[min(272px,calc(100vw-68px))] md:static md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
         aria-label={`${VIEW_LABELS[view]} sidebar`}
@@ -181,7 +191,7 @@ export function SecondarySidebar(props: SidebarProps) {
         <div className="flex h-16 shrink-0 items-center justify-between border-b px-5">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-              Northstar Studio
+              KGIS
             </p>
             <h2 className="mt-0.5 text-sm font-semibold">LAN workspace</h2>
           </div>
@@ -194,6 +204,30 @@ export function SecondarySidebar(props: SidebarProps) {
           </button>
         </div>
 
+        {(view === "home" || view === "channels") && (
+          <div className="border-b px-4 py-3">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Teams
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {[{ id: "all", name: "All" }, ...KGIS_TEAMS].map((team) => (
+                <button
+                  key={team.id}
+                  onClick={() => props.onTeamChange(team.id)}
+                  aria-pressed={props.teamId === team.id}
+                  className={cn(
+                    "rounded-md px-2 py-1.5 text-xs font-semibold",
+                    props.teamId === team.id
+                      ? "bg-accent text-accent-foreground"
+                      : "hover:bg-secondary text-muted-foreground",
+                  )}
+                >
+                  {team.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {searchable && (
           <div className="px-4 pb-3 pt-4">
             <div className="relative">
@@ -215,7 +249,13 @@ export function SecondarySidebar(props: SidebarProps) {
           {view === "dms" && <DirectMessagesSidebar {...props} />}
           {view === "notes" && <NotesSidebar {...props} />}
           {view === "files" && <FilesSidebar {...props} />}
-          {view === "audit" && <AuditSidebar notes={props.notes} />}
+          {view === "audit" && (
+            <AuditSidebar
+              notes={props.notes}
+              section={props.adminSection}
+              onSectionChange={props.onAdminSectionChange}
+            />
+          )}
           {view === "settings" && (
             <SettingsSidebar
               section={props.settingsSection}
@@ -231,7 +271,7 @@ export function SecondarySidebar(props: SidebarProps) {
               <span className="text-[10px] font-semibold text-muted-foreground">10 ms</span>
             </div>
             <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
-              Connected to Northstar LAN
+              Connected to KGIS LAN
               <br />
               Last synced just now
             </p>
@@ -260,17 +300,27 @@ function HomeSidebar(props: SidebarProps) {
     <div className="space-y-6 pt-2">
       <div>
         <SidebarHeading>Workspace</SidebarHeading>
-        <button className="flex w-full items-center gap-2.5 rounded-lg bg-accent px-3 py-2.5 text-left text-xs font-semibold text-accent-foreground">
-          <Home className="h-4 w-4" />
-          Overview
-        </button>
-        <button
-          onClick={() => props.onNavigate("audit")}
-          className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
-        >
-          <Bell className="h-4 w-4" />
-          Mentions & activity
-        </button>
+        {(
+          [
+            { id: "overview", label: "Overview", icon: Home },
+            { id: "mentions", label: "Mentions & activity", icon: Bell },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            aria-current={props.homeSection === item.id ? "page" : undefined}
+            onClick={() => props.onHomeSectionChange(item.id)}
+            className={cn(
+              "mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs",
+              props.homeSection === item.id
+                ? "bg-accent font-semibold text-accent-foreground"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+            )}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </button>
+        ))}
       </div>
       <div>
         <SidebarHeading>Jump back in</SidebarHeading>
@@ -320,7 +370,10 @@ function ChannelsSidebar(props: SidebarProps) {
           />
         ))}
       </div>
-      <button className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground">
+      <button
+        onClick={() => props.onSearchChange("")}
+        className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+      >
         <Plus className="h-3.5 w-3.5" />
         Browse channels
       </button>
@@ -522,13 +575,13 @@ function FilesSidebar(props: SidebarProps) {
         <div className="rounded-xl border bg-card p-3.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold">Workspace files</span>
-            <span className="text-muted-foreground">2.4 GB</span>
+            <span className="text-muted-foreground">
+              {formatBytes(props.blobs.reduce((total, blob) => total + blob.size, 0))}
+            </span>
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full w-[38%] rounded-full bg-primary" />
-          </div>
+
           <p className="mt-2.5 text-[10px] leading-4 text-muted-foreground">
-            2.4 GB of 6 GB used on this device
+            {props.blobs.length} files retained locally, including hidden files
           </p>
         </div>
       </div>
@@ -536,10 +589,39 @@ function FilesSidebar(props: SidebarProps) {
   );
 }
 
-function AuditSidebar({ notes }: { notes: SharedNote[] }) {
+function AuditSidebar({
+  notes,
+  section,
+  onSectionChange,
+}: {
+  notes: SharedNote[];
+  section: AdminSection;
+  onSectionChange: (section: AdminSection) => void;
+}) {
   return (
     <div className="space-y-5 pt-4">
-      <SidebarHeading>Audit scope</SidebarHeading>
+      <SidebarHeading>Administration</SidebarHeading>
+      {(
+        [
+          { id: "overview", label: "Workspace overview" },
+          { id: "users", label: "Users" },
+          { id: "audit", label: "Audit & restore" },
+        ] as const
+      ).map((item) => (
+        <button
+          key={item.id}
+          onClick={() => onSectionChange(item.id)}
+          aria-current={section === item.id ? "page" : undefined}
+          className={cn(
+            "block w-full rounded-lg px-3 py-2.5 text-left text-xs",
+            section === item.id
+              ? "bg-accent font-semibold text-accent-foreground"
+              : "text-muted-foreground hover:bg-secondary",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
       <div className="rounded-xl border bg-card p-4">
         <ShieldCheck className="h-5 w-5 text-primary" />
         <h3 className="mt-3 text-xs font-semibold">Soft-delete protection</h3>

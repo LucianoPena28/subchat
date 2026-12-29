@@ -27,7 +27,7 @@ const sectionCopy: Record<SettingsSection, { title: string; description: string 
     description: "Choose which local activity should get your attention.",
   },
   about: {
-    title: "About SubChat",
+    title: "About KGIS",
     description: "Workspace details, desktop runtime, and local data information.",
   },
 };
@@ -50,7 +50,7 @@ export function SettingsView({
   const copy = sectionCopy[section];
 
   return (
-    <div className="h-full overflow-y-auto bg-background">
+    <div className="h-full overflow-y-auto bg-transparent">
       <div className="mx-auto max-w-3xl px-5 py-7 sm:px-8 sm:py-9">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -90,7 +90,7 @@ export function SettingsView({
             <section className="mt-6">
               <h2 className="text-xs font-semibold">Theme</h2>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Choose how SubChat looks on this device.
+                Choose how KGIS looks on this device.
               </p>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 {(["light", "dark", "system"] as const).map((theme) => (
@@ -104,46 +104,14 @@ export function SettingsView({
                         : "bg-card hover:border-muted-foreground/30",
                     )}
                   >
-                    <div
-                      className={cn(
-                        "flex h-16 items-center justify-center rounded-lg border",
-                        theme === "dark" ? "bg-slate-900" : "bg-slate-100",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "w-16 space-y-1.5 rounded-md border p-1.5",
-                          theme === "dark"
-                            ? "border-slate-700 bg-slate-800"
-                            : "border-slate-200 bg-white",
-                        )}
-                      >
-                        <div
-                          className={cn(
-                            "h-1.5 w-7 rounded-full",
-                            theme === "dark" ? "bg-slate-600" : "bg-slate-300",
-                          )}
-                        />
+                    <div className="flex h-16 items-center justify-center rounded-lg border bg-secondary">
+                      <div className="w-16 space-y-1.5 rounded-md border bg-card p-1.5">
+                        <div className="h-1.5 w-7 rounded-full bg-primary/50" />
                         <div className="flex gap-1">
-                          <div
-                            className={cn(
-                              "h-5 w-2 rounded-sm",
-                              theme === "dark" ? "bg-slate-700" : "bg-slate-200",
-                            )}
-                          />
+                          <div className="h-5 w-2 rounded-sm bg-accent" />
                           <div className="flex-1 space-y-1">
-                            <div
-                              className={cn(
-                                "h-1 rounded-full",
-                                theme === "dark" ? "bg-slate-600" : "bg-slate-200",
-                              )}
-                            />
-                            <div
-                              className={cn(
-                                "h-1 w-2/3 rounded-full",
-                                theme === "dark" ? "bg-slate-700" : "bg-slate-200",
-                              )}
-                            />
+                            <div className="h-1 rounded-full bg-muted-foreground/30" />
+                            <div className="h-1 w-2/3 rounded-full bg-muted-foreground/20" />
                           </div>
                         </div>
                       </div>
@@ -162,6 +130,90 @@ export function SettingsView({
               </div>
             </section>
 
+            <section className="mt-8">
+              <h2 className="text-xs font-semibold">KGIS theme collection</h2>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Complete looks with coordinated colors and backgrounds.
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {(
+                  [
+                    { name: "KGIS Classic", theme: "light", accent: "indigo", background: "none" },
+                    { name: "Midnight", theme: "dark", accent: "slate", background: "none" },
+                    { name: "Forest", theme: "dark", accent: "emerald", background: "aurora" },
+                    { name: "Aurora", theme: "dark", accent: "indigo", background: "aurora" },
+                    { name: "Ocean", theme: "light", accent: "emerald", background: "waves" },
+                    { name: "Constellation", theme: "dark", accent: "slate", background: "grid" },
+                    { name: "Sunrise", theme: "light", accent: "amber", background: "waves" },
+                    { name: "Rose Garden", theme: "light", accent: "rose", background: "aurora" },
+                  ] as const
+                ).map((preset) => (
+                  <button
+                    key={preset.name}
+                    aria-pressed={
+                      settings.theme === preset.theme &&
+                      settings.accent === preset.accent &&
+                      settings.background === preset.background
+                    }
+                    onClick={() =>
+                      onChange({
+                        ...settings,
+                        theme: preset.theme,
+                        accent: preset.accent,
+                        background: preset.background,
+                      })
+                    }
+                    className={cn(
+                      "rounded-xl border bg-card p-4 text-left hover:border-primary",
+                      settings.theme === preset.theme &&
+                        settings.accent === preset.accent &&
+                        settings.background === preset.background &&
+                        "border-primary ring-1 ring-primary/20",
+                    )}
+                  >
+                    <span
+                      className={cn("mb-3 block h-8 rounded-lg", `accent-dot-${preset.accent}`)}
+                    />
+                    <span className="block text-xs font-semibold">{preset.name}</span>
+                    <span className="mt-2 block text-[10px] capitalize text-muted-foreground">
+                      {preset.theme} · {preset.background === "none" ? "Still" : "Animated"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section className="mt-8">
+              <h2 className="text-xs font-semibold">Background atmosphere</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(["none", "aurora", "waves", "grid"] as const).map((background) => (
+                  <button
+                    key={background}
+                    aria-pressed={settings.background === background}
+                    onClick={() => update("background", background)}
+                    className={cn(
+                      "rounded-lg border px-3 py-2 text-xs capitalize",
+                      settings.background === background
+                        ? "bg-accent text-accent-foreground border-primary"
+                        : "bg-card hover:bg-secondary",
+                    )}
+                  >
+                    {background === "none" ? "No background" : background}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 rounded-xl border bg-card">
+                <SettingRow
+                  title="Animate backgrounds"
+                  description="Pause decorative motion. Reduced-motion device preferences are always respected."
+                >
+                  <Switch
+                    aria-label="Animate backgrounds"
+                    checked={settings.motion}
+                    onCheckedChange={(motion) => update("motion", motion)}
+                  />
+                </SettingRow>
+              </div>
+            </section>
             <section className="mt-8">
               <h2 className="text-xs font-semibold">Accent color</h2>
               <p className="mt-1 text-[11px] text-muted-foreground">
@@ -304,17 +356,18 @@ function AboutPanel({ currentUser }: { currentUser: WorkspaceUser }) {
       <section className="mt-6 overflow-hidden rounded-2xl border bg-card">
         <div className="brand-grid border-b bg-secondary/35 p-6">
           <SubChatLogo />
+          <p className="mt-4 text-xs font-semibold text-primary">CIT · TIB · DOS</p>
           <h2 className="mt-5 max-w-md text-lg font-semibold tracking-tight">
             Local-first collaboration for teams that work side by side.
           </h2>
           <p className="mt-2 max-w-lg text-xs leading-6 text-muted-foreground">
-            SubChat brings conversations, shared notes, files, and workspace history into one
+            KGIS brings conversations, shared notes, files, and workspace history into one
             lightweight desktop workspace. This preview runs entirely on your device with no cloud
             account or internet connection.
           </p>
         </div>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <WorkspaceFact icon={Monitor} title="Desktop version" detail="SubChat Desktop 0.8.4" />
+          <WorkspaceFact icon={Monitor} title="Desktop version" detail="KGIS Desktop 0.8.4" />
           <WorkspaceFact icon={Network} title="LAN subnet" detail="192.168.10.0/24" />
           <WorkspaceFact icon={Wifi} title="Connection" detail="LAN Workspace · Sync Ready" />
           <WorkspaceFact

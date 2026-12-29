@@ -25,6 +25,13 @@ import type {
   MessageAttachment,
   WorkspaceUser,
 } from "@/services/subchatClient";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
   Avatar,
@@ -65,6 +72,7 @@ export function ConversationView({
   onOpenThread,
   onOpenFiles,
 }: ConversationViewProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [attachments, setAttachments] = useState<MessageAttachment[]>([]);
@@ -134,7 +142,7 @@ export function ConversationView({
     setDraft((value) => `${value}${value ? " " : ""}${marker}text${marker}`);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-transparent">
       <header className="flex min-h-[76px] shrink-0 items-center justify-between gap-4 border-b bg-card px-5 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           {kind === "channel" ? (
@@ -185,6 +193,7 @@ export function ConversationView({
             <FileText className="h-4 w-4" />
           </button>
           <button
+            onClick={() => setDetailsOpen(true)}
             className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             title="More conversation options"
             aria-label="More conversation options"
@@ -193,6 +202,36 @@ export function ConversationView({
           </button>
         </div>
       </header>
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Conversation details</DialogTitle>
+            <DialogDescription>
+              {channel?.description ?? `Direct conversation with ${dmUser?.name ?? "a teammate"}`}
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {kind === "channel"
+              ? `${channel?.members.length ?? 0} members`
+              : "Private local conversation"}{" "}
+            · {visibleMessages.length} visible messages
+          </p>
+          <div className="space-y-3">
+            {(kind === "channel"
+              ? users.filter((user) => channel?.members.includes(user.id))
+              : users.filter((user) => user.id === dmUser?.id || user.id === currentUser.id)
+            ).map((user) => (
+              <div key={user.id} className="flex items-center gap-3">
+                <Avatar user={user} size="sm" showPresence />
+                <span className="text-sm">
+                  {user.name}
+                  <span className="block text-xs text-muted-foreground">{user.title}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5">
         <div className="mx-auto max-w-[960px]">
@@ -555,7 +594,7 @@ export function ThreadDrawer({
 
   return (
     <aside
-      className="flex w-[330px] shrink-0 animate-in slide-in-from-right-4 flex-col border-l bg-card max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:shadow-2xl"
+      className="flex w-[330px] max-w-[calc(100vw-68px)] shrink-0 animate-in slide-in-from-right-4 flex-col border-l bg-card max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:shadow-2xl"
       aria-label="Message thread"
     >
       <div className="flex h-16 shrink-0 items-center justify-between border-b px-5">

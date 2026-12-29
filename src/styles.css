@@ -295,3 +295,86 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* KGIS atmospheric themes: local CSS only, no downloaded media. */
+.login-backdrop::before,
+.workspace-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 15% 25%,
+      color-mix(in oklab, var(--primary) 24%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 85% 75%,
+      color-mix(in oklab, var(--success) 18%, transparent),
+      transparent 50%
+    );
+  animation: kgis-atmosphere 18s ease-in-out infinite alternate;
+}
+.workspace-atmosphere {
+  overflow: hidden;
+}
+.workspace-atmosphere::before {
+  opacity: 0.38;
+}
+:root[data-background="waves"] .workspace-atmosphere::before,
+:root[data-background="waves"] .login-backdrop::before {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 50px,
+    color-mix(in oklab, var(--primary) 9%, transparent) 50px 100px
+  );
+}
+:root[data-background="grid"] .workspace-atmosphere::before,
+:root[data-background="grid"] .login-backdrop::before {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--primary) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--primary) 14%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+}
+:root[data-background="none"] .workspace-atmosphere::before,
+:root[data-background="none"] .login-backdrop::before {
+  display: none;
+}
+:root[data-motion="off"] .workspace-atmosphere::before,
+:root[data-motion="off"] .login-backdrop::before {
+  animation-play-state: paused;
+}
+@keyframes kgis-atmosphere {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.12) translate(2%, -2%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-atmosphere::before,
+  .login-backdrop::before {
+    animation: none !important;
+  }
+}
+.accent-dot-indigo {
+  background-color: var(--preset-indigo);
+}
+.accent-dot-emerald {
+  background-color: var(--preset-emerald);
+}
+.accent-dot-amber {
+  background-color: var(--preset-amber);
+}
+.accent-dot-rose {
+  background-color: var(--preset-rose);
+}
+.accent-dot-slate {
+  background-color: var(--preset-slate);
+}

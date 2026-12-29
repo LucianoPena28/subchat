@@ -40,6 +40,58 @@ describe("SubChat local client", () => {
     ).toBe(false);
   });
 
+  it("shows mentions for the signed-in user and excludes hidden sources from activity", async () => {
+    await subchatClient.login("alex", "subchat");
+    const mention = await subchatClient.sendMessage(
+      "general",
+      "u-maya",
+      "@alex please review this",
+    );
+    const other = await subchatClient.sendMessage("general", "u-alex", "@maya please review this");
+    expect((await subchatClient.listFeed()).mentions.some((item) => item.id === mention.id)).toBe(
+      true,
+    );
+    expect((await subchatClient.listFeed()).mentions.some((item) => item.id === other.id)).toBe(
+      false,
+    );
+    await subchatClient.hideMessage(mention.id);
+    const feed = await subchatClient.listFeed();
+    expect(feed.mentions.some((item) => item.id === mention.id)).toBe(false);
+    expect(feed.activities.some((item) => item.id === `activity-${mention.id}`)).toBe(false);
+    await subchatClient.login("maya", "subchat");
+    expect((await subchatClient.listFeed()).mentions.some((item) => item.id === other.id)).toBe(
+      true,
+    );
+  });
+
+  it("creates CIT, TIB, and DOS teams while preserving existing channels and saved themes", async () => {
+    expect((await subchatClient.listTeams()).map((team) => team.name)).toEqual([
+      "CIT",
+      "TIB",
+      "DOS",
+    ]);
+    const channels = await subchatClient.listChannels();
+    expect(channels.map((channel) => channel.id)).toEqual(
+      expect.arrayContaining(["general", "projects", "cit", "tib", "dos"]),
+    );
+    expect(channels.filter((channel) => channel.id === "cit")).toHaveLength(1);
+    const settings = await subchatClient.getSettings();
+    await subchatClient.saveSettings({
+      ...settings,
+      background: "waves",
+      motion: false,
+      theme: "dark",
+    });
+    expect(await subchatClient.getSettings()).toMatchObject({
+      background: "waves",
+      motion: false,
+      theme: "dark",
+    });
+    expect(
+      (await subchatClient.listChannels()).filter((channel) => channel.id === "cit"),
+    ).toHaveLength(1);
+  });
+
   it("increments note versions and persists appearance settings", async () => {
     const session = await subchatClient.login("alex", "subchat");
     const original = (await subchatClient.listNotes()).find((note) => note.id === "note-runbook");
