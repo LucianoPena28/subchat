@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## SubChat architecture
+- Keep SubChat local-only: UI state flows through `src/services/subchatClient.ts`, with no backend, cloud SDK, remote font, or runtime network dependency, so a Rust LAN transport can replace the mock later.
+- Use in-memory view state rather than URL-dependent navigation for the desktop WebView2 shell; browser storage access stays behind the service layer.
