@@ -5,13 +5,13 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "KGIS — Your LAN workspace" },
+      { title: "SubChat — KGIS workspace" },
       {
         name: "description",
         content:
           "Chat, share notes and files, and coordinate your local team in one fast workspace.",
       },
-      { property: "og:title", content: "KGIS — Your LAN workspace" },
+      { property: "og:title", content: "SubChat — KGIS workspace" },
       {
         property: "og:description",
         content:

@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "KGIS — LAN workspace" },
+      { title: "SubChat — KGIS workspace" },
       { name: "description", content: "A fast, local-first LAN chat and collaboration workspace." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "KGIS — LAN workspace" },
+      { property: "og:title", content: "SubChat — KGIS workspace" },
       {
         property: "og:description",
         content: "A fast, local-first LAN chat and collaboration workspace.",

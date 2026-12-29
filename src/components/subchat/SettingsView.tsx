@@ -27,7 +27,7 @@ const sectionCopy: Record<SettingsSection, { title: string; description: string 
     description: "Choose which local activity should get your attention.",
   },
   about: {
-    title: "About KGIS",
+    title: "About SubChat",
     description: "Workspace details, desktop runtime, and local data information.",
   },
 };
@@ -90,7 +90,7 @@ export function SettingsView({
             <section className="mt-6">
               <h2 className="text-xs font-semibold">Theme</h2>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Choose how KGIS looks on this device.
+                Choose how SubChat looks on this device.
               </p>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 {(["light", "dark", "system"] as const).map((theme) => (
@@ -131,14 +131,14 @@ export function SettingsView({
             </section>
 
             <section className="mt-8">
-              <h2 className="text-xs font-semibold">KGIS theme collection</h2>
+              <h2 className="text-xs font-semibold">SubChat theme collection</h2>
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Complete looks with coordinated colors and backgrounds.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {(
                   [
-                    { name: "KGIS Classic", theme: "light", accent: "indigo", background: "none" },
+                    { name: "SubChat Classic", theme: "light", accent: "indigo", background: "none" },
                     { name: "Midnight", theme: "dark", accent: "slate", background: "none" },
                     { name: "Forest", theme: "dark", accent: "emerald", background: "aurora" },
                     { name: "Aurora", theme: "dark", accent: "indigo", background: "aurora" },
@@ -356,18 +356,18 @@ function AboutPanel({ currentUser }: { currentUser: WorkspaceUser }) {
       <section className="mt-6 overflow-hidden rounded-2xl border bg-card">
         <div className="brand-grid border-b bg-secondary/35 p-6">
           <SubChatLogo />
-          <p className="mt-4 text-xs font-semibold text-primary">CIT · TIB · DOS</p>
+          <p className="mt-4 text-xs font-semibold text-primary">Company · KGIS</p>
           <h2 className="mt-5 max-w-md text-lg font-semibold tracking-tight">
             Local-first collaboration for teams that work side by side.
           </h2>
           <p className="mt-2 max-w-lg text-xs leading-6 text-muted-foreground">
-            KGIS brings conversations, shared notes, files, and workspace history into one
+            SubChat brings conversations, shared notes, files, and workspace history into one
             lightweight desktop workspace. This preview runs entirely on your device with no cloud
             account or internet connection.
           </p>
         </div>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <WorkspaceFact icon={Monitor} title="Desktop version" detail="KGIS Desktop 0.8.4" />
+          <WorkspaceFact icon={Monitor} title="Desktop version" detail="SubChat Desktop 0.8.4" />
           <WorkspaceFact icon={Network} title="LAN subnet" detail="192.168.10.0/24" />
           <WorkspaceFact icon={Wifi} title="Connection" detail="LAN Workspace · Sync Ready" />
           <WorkspaceFact

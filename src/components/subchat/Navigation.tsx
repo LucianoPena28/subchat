@@ -72,7 +72,7 @@ export function LeftRail({
       <button
         onClick={() => onNavigate("home")}
         className="mb-6 rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rail-foreground"
-        aria-label="KGIS home"
+        aria-label="SubChat home"
       >
         <SubChatLogo compact />
       </button>
@@ -193,7 +193,7 @@ export function SecondarySidebar(props: SidebarProps) {
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
               KGIS
             </p>
-            <h2 className="mt-0.5 text-sm font-semibold">LAN workspace</h2>
+            <h2 className="mt-0.5 text-sm font-semibold">SubChat workspace</h2>
           </div>
           <button
             onClick={onClose}

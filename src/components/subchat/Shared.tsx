@@ -25,7 +25,7 @@ export function SubChatLogo({
           <circle cx="24" cy="25" r="2.5" fill="currentColor" />
         </svg>
       </div>
-      {!compact && <span className="text-[19px] font-bold tracking-[-0.035em]">KGIS</span>}
+      {!compact && <span className="text-[19px] font-bold tracking-[-0.035em]">SubChat</span>}
     </div>
   );
 }

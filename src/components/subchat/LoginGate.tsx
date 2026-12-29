@@ -81,10 +81,10 @@ export function LoginGate({
         <div className="mb-7 flex flex-col items-center text-center">
           <SubChatLogo className="mb-5 scale-110" />
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-primary">
-            CIT · TIB · DOS
+            KGIS workspace
           </p>
           <p className="max-w-xs text-sm leading-6 text-muted-foreground">
-            Your teams, connected through KGIS.
+            Your teams, connected through SubChat.
           </p>
         </div>
 
