@@ -19,3 +19,9 @@
 - [ ] Theme previews that render the real theme/background; futuristic animated login backgrounds.
 - [ ] Collapsible side panel and a vertical/horizontal menu layout choice.
 - [ ] Deployment readiness: README, tests, lint, browser walkthrough.
+
+- [ ] Expand Administration with chat-history review, user activity, editable profiles, roles, and account status.
+- [ ] Add rich user profiles with bio, hobbies, birth date, and favorite color.
+- [ ] Add selectable group DMs and keep group/game conversations in private messages.
+- [ ] Add local game lobbies with human and bot players, host controls, and a fully playable animated Monopoly-style game.
+- [ ] Verify admin actions, profiles, group chats, lobbies, game rules, and desktop/narrow layouts.
